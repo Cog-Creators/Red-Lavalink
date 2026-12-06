@@ -23,7 +23,7 @@ permissions:
 jobs:
   wait_for_pr_merge:
     name: Wait for version bump PR to be merged
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions: {}
     env:
       GH_REPO: ${{ github.repository }}

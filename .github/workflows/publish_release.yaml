@@ -8,7 +8,7 @@ jobs:
   release_to_pypi:
     environment: Release
     name: Release to PyPI
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write
     steps:
@@ -32,7 +32,7 @@ jobs:
   pr_dev_version_bump:
     name: Generate dev version bump PR
     needs: release_to_pypi
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: Prepare Release
     permissions:
       pull-requests: write
