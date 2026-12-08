@@ -39,17 +39,18 @@ jobs:
       pull-requests: write
     steps:
       - name: Get base branch
+        id: get-base-branch
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           attestation_dir=$(mktemp -d)
           gh release download "$GITHUB_REF_NAME" -D "$attestation_dir" -p attestation.json
-          TAG_BASE_BRANCH=$(
+          tag_base_branch=$(
             jq '.dsseEnvelope.payload | @base64d | fromjson' "$attestation_dir/attestation.json" \
               | jq '.predicate.buildDefinition.externalParameters.workflow.ref'
           )
-          echo "BASE_BRANCH=${TAG_BASE_BRANCH#'refs/heads/'}" >> $GITHUB_ENV
+          echo "base_branch=${tag_base_branch#'refs/heads/'}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/create-github-app-token@v2
         id: app-token
@@ -60,7 +61,7 @@ jobs:
       - name: Checkout the repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ env.BASE_BRANCH }}
+          ref: ${{ steps.get-base-branch.outputs.base_branch }}
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup Python
@@ -97,6 +98,7 @@ jobs:
 
       - name: Generate a PR
         env:
+          BASE_BRANCH: ${{ steps.get-base-branch.outputs.base_branch }}
           NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
           PR_BODY: |-
             This is an automated PR that is part of the Publish Release automated workflow.
