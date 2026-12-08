@@ -28,6 +28,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    outputs:
+      merge_commit: ${{ steps.pr_info.outputs.merge_commit }}
     steps:
       - name: Find version bump PR
         id: find_pr
@@ -69,4 +71,4 @@ jobs:
     needs: wait_for_pr_merge
     uses: ./.github/workflows/z_prepare_release_3_draft_release.yaml
     with:
-      sha: ${{ needs.pr_info.outputs.merge_commit }}
+      sha: ${{ needs.wait_for_pr_merge.outputs.merge_commit }}

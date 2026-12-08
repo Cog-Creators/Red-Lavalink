@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.commit || github.sha }}
+          ref: ${{ inputs.sha || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -173,7 +173,7 @@ jobs:
 
             Artifact attestations available at:
             ${{ needs.build.outputs.attestation_url }}
-          RELEASE_TARGET: ${{ inputs.commit || github.sha }}
+          RELEASE_TARGET: ${{ inputs.sha || github.sha }}
         run: |
           gh release create $PRERELEASE_FLAG "$VERSION" dist/* \
             --draft \
