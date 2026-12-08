@@ -35,9 +35,13 @@ jobs:
     runs-on: ubuntu-24.04
     environment: Prepare Release
     permissions:
+      contents: read
       pull-requests: write
     steps:
       - name: Get base branch
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           attestation_dir=$(mktemp -d)
           gh release download "$GITHUB_REF_NAME" -D "$attestation_dir" -p attestation.json
