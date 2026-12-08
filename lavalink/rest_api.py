@@ -324,14 +324,12 @@ class RESTClient:
 
         if isinstance(data, dict):
             data["query"] = _raw_url
-            data["encodedquery"] = url
             return LoadResult(data)
         elif isinstance(data, list):
             modified_data = {
                 "loadType": LoadType.V2_COMPAT,
                 "tracks": data,
                 "query": _raw_url,
-                "encodedquery": url,
             }
             return LoadResult(modified_data)
 
