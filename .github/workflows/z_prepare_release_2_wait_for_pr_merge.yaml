@@ -53,7 +53,7 @@ jobs:
           while true; do
             echo 'Checking if the PR got merged...'
             pr_info=$(gh pr view "$PR_URL" --json mergeCommit,state)
-            if jq -e '.state == "MERGED"'; then
+            if echo "$pr_info" | jq -e '.state == "MERGED"'; then
               break
             fi
             echo 'Not yet, waiting another 5 seconds...'
