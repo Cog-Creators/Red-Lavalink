@@ -123,7 +123,7 @@ jobs:
           PR_URL=$(
             gh pr create \
               --fill \
-              --base "$GITHUB_REF" \
+              --base "${GITHUB_REF#'refs/heads/'}" \
               --body "$PR_BODY" \
               --label 'Automated PR' \
               --milestone "$NEW_VERSION"
