@@ -1,9 +1,8 @@
 import re
 from collections import namedtuple
-from typing import Dict, Tuple, Union
-from urllib.parse import quote, urlparse
+from typing import Tuple, Union
+from urllib.parse import urlparse
 
-import aiohttp
 import discord
 from aiohttp.client_exceptions import ServerDisconnectedError
 
@@ -284,37 +283,11 @@ class RESTClient:
         self.channel: discord.VoiceChannel = channel
         self.guild: discord.Guild = channel.guild
         self._last_channel_id = channel.id
-        self.secured: bool = self.node.secured
-        self._session: aiohttp.ClientSession = self.node.session
-        if self.secured:
-            protocol = "https"
-        else:
-            protocol = "http"
-        self._uri: str = f"{protocol}://{self.node.host}:{self.node.port}/loadtracks?identifier="
-        self._headers: Dict[str, str] = {"Authorization": self.node.password}
         self._warned: bool = False
 
     def __check_node_ready(self):
         if self.state != PlayerState.READY:
             raise RuntimeError("Cannot execute REST request when node not ready.")
-
-    async def _get(self, url):
-        try:
-            async with self._session.get(url, headers=self._headers) as resp:
-                data = await resp.json(content_type=None)
-        except ServerDisconnectedError:
-            if self.state == PlayerState.DISCONNECTING:
-                return {
-                    "loadType": LoadType.LOAD_FAILED,
-                    "exception": {
-                        "message": "Load tracks interrupted by player disconnect.",
-                        "severity": ExceptionSeverity.COMMON,
-                    },
-                    "tracks": [],
-                }
-            log.debug("Received server disconnected error when player state = %s", self.state.name)
-            raise
-        return data
 
     async def load_tracks(self, query) -> LoadResult:
         """
@@ -331,9 +304,24 @@ class RESTClient:
         self.__check_node_ready()
         _raw_url = str(query)
         parsed_url = reformat_query(_raw_url)
-        url = self._uri + quote(parsed_url)
 
-        data = await self._get(url)
+        try:
+            data = await self.node.request("GET", "/loadtracks", params={"identifier": parsed_url})
+        except ServerDisconnectedError:
+            if self.state == PlayerState.DISCONNECTING:
+                return LoadResult(
+                    {
+                        "loadType": LoadType.LOAD_FAILED,
+                        "exception": {
+                            "message": "Load tracks interrupted by player disconnect.",
+                            "severity": ExceptionSeverity.COMMON,
+                        },
+                        "tracks": [],
+                    }
+                )
+            log.debug("Received server disconnected error when player state = %s", self.state.name)
+            raise
+
         if isinstance(data, dict):
             data["query"] = _raw_url
             data["encodedquery"] = url

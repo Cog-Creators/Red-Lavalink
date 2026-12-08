@@ -32,6 +32,7 @@ from .errors import (
     AbortingNodeConnection,
     NodeNotReady,
     PlayerNotFound,
+    HTTPResponseError,
 )
 
 __all__ = [

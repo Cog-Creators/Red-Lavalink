@@ -1,3 +1,8 @@
+from typing import Any, Dict
+
+import aiohttp
+
+
 __all__ = [
     "RedLavalinkException",
     "NodeException",
@@ -35,3 +40,12 @@ class NodeNotFound(NodeException):
 
 class PlayerNotFound(PlayerException):
     """Exception raised when no Player is found"""
+
+
+class HTTPResponseError(NodeException):
+    """HTTP response error"""
+
+    def __init__(self, response: aiohttp.ClientResponse, data: Dict[str, Any]) -> None:
+        self.response = response
+        self.data = data
+        self.status = response.status

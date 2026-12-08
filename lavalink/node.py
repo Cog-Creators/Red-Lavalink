@@ -5,18 +5,25 @@ import secrets
 import string
 import typing
 from collections import namedtuple
-from typing import KeysView, List, Optional, ValuesView
+from typing import Any, KeysView, List, Literal, Mapping, Optional, ValuesView
 
 import aiohttp
 from discord.backoff import ExponentialBackoff
 from discord.ext.commands import Bot
+from yarl import Query
 
 from . import log, ws_ll_log, ws_rll_log, __version__
 from .enums import LavalinkEvents, LavalinkIncomingOp, LavalinkOutgoingOp, NodeState, PlayerState
 from .player import Player
 from .rest_api import Track
 from .utils import VoiceChannel, is_loop_closed
-from .errors import AbortingNodeConnection, NodeNotReady, NodeNotFound, PlayerNotFound
+from .errors import (
+    AbortingNodeConnection,
+    HTTPResponseError,
+    NodeNotReady,
+    NodeNotFound,
+    PlayerNotFound,
+)
 
 __all__ = [
     "Stats",
@@ -224,6 +231,67 @@ class Node:
             # we would still make 1 extra call to check, which is useless.
             self._resume_key.__repr__()
             return self._resume_key
+
+    @property
+    def _rest_base_url(self) -> str:
+        return f"{'https' if self.secured else 'http'}://{self.host}:{self.port}"
+
+    async def request(
+        self,
+        method: Literal[
+            "GET", "QUERY", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"
+        ],
+        path: str,
+        *,
+        params: Query = None,
+        data: Any = None,
+        json: Any = None,
+        headers: Optional[Mapping[str, str]] = None,
+    ) -> Any:
+        """
+        Make an HTTP request to this node.
+
+        Parameters
+        ----------
+        method : str
+            HTTP method
+        path : str
+            The request path.
+        params : `yarl.Query`
+            Mapping, iterable of tuple of key/value pairs or string to be sent as parameters
+            in the query string of the new request.
+        data : Any
+            The data to send in the body of the request.
+        json : Any
+            JSON-compatible to pass in the body of the request as a JSON payload.
+            ``json`` and ``data`` parameters cannot be used at the same time.
+        headers : Mapping[`str`, `str`]
+            HTTP Headers to send with the request.
+
+        Returns
+        -------
+        Any
+            Parsed JSON response body.
+        """
+        async with self.session.request(
+            method,
+            f"{self._rest_base_url}{path}",
+            params=params,
+            data=data,
+            json=json,
+            headers={**(headers or {}), "Authorization": self.password},
+        ) as resp:
+            if resp.status == 200:
+                return await resp.json(content_type=None)
+            if resp.status == 204:
+                return None
+
+            try:
+                data = await resp.json(content_type=None)
+            except ValueError:
+                data = {}
+
+            raise HTTPResponseError(resp, data)
 
     async def connect(self, timeout: float = None, *, shutdown: bool = False):
         """
